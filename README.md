@@ -65,9 +65,9 @@ Keep the files and directories as shown below — don't rename or move them.
 
 ### Run the product lookup
 
-The app includes an Apertus v1.5 question-answering workflow, plus exact lookup,
-requirement filters, PDF source links and a JSON API. Direct lookup runs offline.
-AI answers require your configured Apertus endpoint; its token is empty by default.
+The first milestone includes article-number lookup, normalized product-code/name
+search, basic requirement filters, PDF source links, a browser interface and a
+JSON API. Everything runs locally; no model endpoint or API key is needed yet.
 
 Use Python 3.10+ with SQLite FTS5 support. From the repository root:
 
@@ -78,8 +78,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe sfs.py serve
 ```
 
-Open **http://127.0.0.1:8765** for **Ask SFS Assistant**, or
-**http://127.0.0.1:8765/lookup** for direct lookup. In lookup, try `1814780`, `BS-6,1`, or
+Open **http://127.0.0.1:8765**. Try `1814780`, `BS-6,1`, or
 `fasteners for concrete, 100 mm`. Results show original identifiers, known
 attributes, source rows and links to their PDF pages. Identical codes with
 different article numbers remain separate records. Blank attributes stay unknown
@@ -108,51 +107,7 @@ returned by search. Optional search parameters: `length_mm`, `substrate`,
 `material`, `limit` (1–100), and `offset`. The server binds to the local machine.
 See [technical_report.md](technical_report.md) for validation and offline setup.
 
-### Configure Apertus (token left empty)
-
-Open [config/apertus.local.jsonc](config/apertus.local.jsonc), which is ignored by
-Git. If it is missing, copy [the example](config/apertus.example.jsonc) there.
-The `//TODO` comments mark what to configure:
-
-- `base_url`: the `/v1` base URL of your approved/self-hosted Apertus endpoint.
-  For example, `http://127.0.0.1:8000/v1` for a local model server.
-- `model`: the exact served Apertus v1.5 8B/70B model ID. The default is
-  `swiss-ai/Apertus-v1.5-8B`.
-- `api_key`: **empty by default**. Add your token here if authentication is required;
-  an auth-free local endpoint can leave it blank.
-
-Settings are read for each question, so filling in the token does not require a
-restart. `LLM_BASE_URL`, `LLM_NAME` and `LLM_API_KEY` environment variables override
-the file values. `serve --config PATH` and `ask --config PATH` select another file.
-JSONC supports full-line `//` comments. Keep real tokens out of the tracked example.
-
-```powershell
-.\.runtime\python.exe sfs.py serve
-.\.runtime\python.exe sfs.py ask "What is article 1814780?" --json
-```
-
-Use `.venv\Scripts\python.exe` instead if you created a virtual environment.
-Apertus first plans validated catalogue searches, then synthesizes a cited answer
-or comparison. Each paragraph declares facts whose values and supporting sources
-are checked against retrieved records. Missing evidence prompts abstention or a
-clarification. There is no fallback to another model. Structural checks cannot
-prove full semantic correctness of generated prose; model evaluation is still needed.
-
-`POST /api/ask` accepts `{"question":"What is article 1814780?"}` as JSON and
-returns cited paragraphs, selected products, declared facts and retrieval counts.
-An unconfigured endpoint returns HTTP 503; direct lookup keeps working.
-
-The first live training run used Keera's `apertus-v1-5-8b`. Exact article
-identification reads SQLite directly. Simple comparisons of named fastening
-systems use Apertus and the overview's cited table headings. See
-[the training results](technical_report.md#first-live-training-benchmark) for
-measured coverage, latency and unresolved failures. Repeat the 20-question
-training run with `python scripts/training_baseline.py --output data/evaluation/new-run.jsonl`.
-Use the [official model card](https://huggingface.co/swiss-ai/Apertus-v1.5-8B) for
-model-serving guidance. The model service must be deployed in an allowed
-on-premise, air-gapped or sovereign Swiss environment.
-
-### Model environment
+### Future model environment
 
 - Include instructions for running the project in your technical report.
 - Use the following environment variables:

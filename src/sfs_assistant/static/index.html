@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SFS Product Knowledge Assistant</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="shell" id="shell">
+  <aside class="rail" id="rail">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 20h48M8 32h48M8 44h48" stroke="currentColor" stroke-width="9" stroke-linecap="square"/></svg>
+      <div class="brand-name">Product Knowledge<br>Assistant</div>
+    </div>
+    <button class="btn-new" id="newChat" type="button">New conversation</button>
+    <div class="rail-grow"></div>
+    <section class="index-card" id="indexCard" aria-live="polite"></section>
+    <label class="toggle"><input type="checkbox" id="debugToggle"><span class="track"></span><span>Show retrieval details</span></label>
+    <button class="btn-quiet" id="themeToggle" type="button">Switch theme</button>
+  </aside>
+
+  <main class="stage">
+    <header class="topbar">
+      <button class="btn-icon" id="menuToggle" type="button" aria-label="Menu">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+      <span class="topbar-title">SFS Product Knowledge Assistant</span>
+      <button class="btn-icon" id="newChatMobile" type="button" aria-label="New conversation">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <section class="thread" id="thread" aria-live="polite">
+      <div class="welcome" id="welcome">
+        <h1>Ask the SFS documents</h1>
+        <p class="lead">Every answer names the document and page it comes from. When the documents do not say, you get that answer instead of a guess.</p>
+        <div class="examples" id="examples"></div>
+      </div>
+    </section>
+
+    <div class="dock">
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea id="input" rows="1" maxlength="2000" placeholder="Ask in German, English, French or Italian" aria-label="Your question"></textarea>
+        <button class="send" id="send" type="submit" aria-label="Send question">
+          <svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 19V6M6 11l6-6 6 6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </form>
+      <p class="fineprint">Answers come only from the supplied SFS documents. Verify against current official SFS documentation before any engineering or safety-relevant use.</p>
+    </div>
+  </main>
+
+  <aside class="viewer" id="viewer" aria-hidden="true">
+    <header class="viewer-head">
+      <h2 id="viewerTitle">Sources</h2>
+      <button class="btn-icon" id="viewerClose" type="button" aria-label="Close sources">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="viewer-body" id="viewerBody"></div>
+  </aside>
+</div>
+<div class="scrim" id="scrim"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

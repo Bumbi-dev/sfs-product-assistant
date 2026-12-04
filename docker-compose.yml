@@ -1,0 +1,17 @@
+services:
+  app:
+    build:
+      context: .
+      args:
+        TORCH_INDEX: ${TORCH_INDEX:-https://download.pytorch.org/whl/cpu}
+        PRELOAD_EMBEDDINGS: ${PRELOAD_EMBEDDINGS:-1}
+    image: sfs-product-assistant:latest
+    env_file: .env
+    environment:
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-1}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./data:/data
+      - ./practice_set:/practice_set:ro
+    restart: unless-stopped
