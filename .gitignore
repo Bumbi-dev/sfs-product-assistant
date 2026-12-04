@@ -25,3 +25,14 @@ build/
 .DS_Store
 .idea/
 .vscode/
+
+# Restricted SFS source data and all derived local catalogues
+SFS_HackApertus*/
+data/
+tmp/
+output/
+*.sqlite*
+*.db
+.runtime/
+*.egg-info/
+.pytest_cache/

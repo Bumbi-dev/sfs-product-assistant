@@ -63,6 +63,52 @@ Keep the files and directories as shown below — don't rename or move them.
 
 ## Environment
 
+### Run the product lookup
+
+The first milestone includes article-number lookup, normalized product-code/name
+search, basic requirement filters, PDF source links, a browser interface and a
+JSON API. Everything runs locally; no model endpoint or API key is needed yet.
+
+Use Python 3.10+ with SQLite FTS5 support. From the repository root:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe sfs.py ingest --dataset "C:\path\to\SFS_HackApertus_Basel_2026"
+.\.venv\Scripts\python.exe sfs.py serve
+```
+
+Open **http://127.0.0.1:8765**. Try `1814780`, `BS-6,1`, or
+`fasteners for concrete, 100 mm`. Results show original identifiers, known
+attributes, source rows and links to their PDF pages. Identical codes with
+different article numbers remain separate records. Blank attributes stay unknown
+and cannot satisfy filters.
+
+```powershell
+.\.venv\Scripts\python.exe sfs.py search "1814780" --json
+.\.venv\Scripts\python.exe sfs.py search "BS-6.1" --length-mm 100
+.\.venv\Scripts\python.exe sfs.py stats
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+On macOS/Linux create the environment with `python3 -m venv .venv` and use
+`.venv/bin/python` for the remaining commands. On the current development machine,
+the ignored portable interpreter `.runtime/python.exe` is also available.
+
+Scope: English product sheets and standalone ranges in the German catalogue.
+The local coverage report lists unsupported tables and documents. Source PDFs are
+read in place; the generated catalogue and report under `data/` are ignored by
+Git. Never commit source documents or extracted data. Set `SFS_DATASET_DIR` or
+pass `--dataset` to locate the download; worktrees can discover data in the original
+checkout. Use `SFS_DB_PATH` or `--db` to choose the database.
+
+API endpoints: `GET /api/search?q=1814780`, `GET /api/stats`, and source links
+returned by search. Optional search parameters: `length_mm`, `substrate`,
+`material`, `limit` (1–100), and `offset`. The server binds to the local machine.
+See [technical_report.md](technical_report.md) for validation and offline setup.
+
+### Future model environment
+
 - Include instructions for running the project in your technical report.
 - Use the following environment variables:
 ```
