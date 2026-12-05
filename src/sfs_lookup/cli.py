@@ -35,6 +35,8 @@ def main(argv=None):
     ingest = commands.add_parser("ingest", help="Build a local catalogue from PDFs")
     ingest.add_argument("--dataset", type=Path)
     ingest.add_argument("--sheets-only", action="store_true", help="Omit the German catalogue")
+    evidence = commands.add_parser("index-evidence", help="Build local page-cited product-sheet prose index")
+    evidence.add_argument("--dataset", type=Path)
     search = commands.add_parser("search", help="Search the catalogue")
     search.add_argument("query", nargs="?", default="")
     search.add_argument("--length-mm", type=float)
@@ -46,12 +48,12 @@ def main(argv=None):
     serve = commands.add_parser("serve", help="Open the local browser interface and JSON API")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--config", type=Path, help="Apertus JSONC settings (default: config/apertus.local.jsonc)")
-    ask = commands.add_parser("ask", help="Ask Apertus a question grounded in the local catalogue")
+    ask = commands.add_parser("ask", help="Ask SFS Assistant a question grounded in the local catalogue")
     ask.add_argument("question")
     ask.add_argument("--config", type=Path)
     ask.add_argument("--json", action="store_true")
     stats = commands.add_parser("stats", help="Show extraction coverage and warnings")
-    for command in [ingest, search, serve, ask, stats]:
+    for command in [ingest, evidence, search, serve, ask, stats]:
         command.add_argument("--db", type=Path, default=Path(os.environ.get("SFS_DB_PATH", PROJECT / "data" / "catalogue.sqlite3")))
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -59,9 +61,17 @@ def main(argv=None):
     try:
         if args.command == "ingest":
             report = build_catalogue(args.dataset or find_dataset(), args.db, not args.sheets_only)
+            from .evidence import build_evidence_index
+            evidence_report = build_evidence_index(args.dataset or find_dataset(), args.db.with_name("evidence.sqlite3"))
             print(f"Indexed {report['products']} article/code records from {report['documents_with_products']}/{report['documents_scanned']} PDFs.")
+            print(f"Indexed {evidence_report['passages']} cited evidence passages from {evidence_report['documents']} local source documents.")
             print(f"Catalogue: {args.db.resolve()}")
             print(f"Coverage report: {args.db.with_suffix('.report.json').resolve()}")
+        elif args.command == "index-evidence":
+            from .evidence import build_evidence_index
+            result = build_evidence_index(args.dataset or find_dataset(), args.db.with_name("evidence.sqlite3"))
+            print(f"Indexed {result['passages']} cited evidence passages from {result['documents']} local source documents.")
+            print(f"Local evidence index: {result['database']}")
         elif args.command == "serve":
             from .server import serve_catalogue
             serve_catalogue(args.db, args.port, args.config)
@@ -77,14 +87,15 @@ def main(argv=None):
                     if args.json:
                         print(json.dumps(result, ensure_ascii=False, indent=2))
                     else:
-                        print(f"{result['model']} | {result['status']} | {result['elapsed_ms']} ms")
+                        print(f"SFS Assistant | {result['status']} | {result['elapsed_ms']} ms")
                         for paragraph in result["paragraphs"]:
                             print("\n" + paragraph["text"] + " " + " ".join(f"[{source}]" for source in paragraph["citations"]))
                         if result["clarification"] or result["message"]:
                             print(result["clarification"] or result["message"])
                         for source in result["sources"]:
                             path = catalogue.source_file(source["source_path"])
-                            print(f"[{source['id']}] {source['citation']} · {path.as_uri()}#page={source['page']}")
+                            suffix = "" if path.suffix.casefold() == ".xlsx" else f"#page={source['page']}"
+                            print(f"[{source['id']}] {source['citation']} · {path.as_uri()}{suffix}")
                     return 0
                 result = catalogue.search(args.query, length_mm=args.length_mm, substrate=args.substrate, material=args.material, limit=args.limit, offset=args.offset)
                 if args.json:

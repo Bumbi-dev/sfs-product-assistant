@@ -78,7 +78,7 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe sfs.py serve
 ```
 
-Open **http://127.0.0.1:8765** for **Ask Apertus**, or
+Open **http://127.0.0.1:8765** for **Ask SFS Assistant**, or
 **http://127.0.0.1:8765/lookup** for direct lookup. In lookup, try `1814780`, `BS-6,1`, or
 `fasteners for concrete, 100 mm`. Results show original identifiers, known
 attributes, source rows and links to their PDF pages. Identical codes with

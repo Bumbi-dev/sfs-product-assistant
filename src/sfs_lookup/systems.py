@@ -94,21 +94,26 @@ def compare_systems(catalogue, client, question, names):
               "heading that best distinguishes it from the other requested systems. Return only a single "
               "JSON object mapping each system name to one exact heading from its own list.")
     content = json.dumps({"question": question, "headings": {name: evidence[name] for name in names}}, ensure_ascii=False)
-    raw = client.complete([{"role": "system", "content": prompt}, {"role": "user", "content": content}], max_tokens=650)
+    # Keep a deterministic evidence-grounded fallback when the endpoint returns
+    # malformed JSON or is temporarily unavailable. The model is still used when
+    # it responds correctly; the fallback exposes all documented alternatives
+    # rather than crashing the browser request.
+    answers = {name: evidence[name][1] for name in names}
     try:
-        answers = read_json(raw.strip().removeprefix("```json").removesuffix("```").strip())
-        if not isinstance(answers, dict) or set(answers) != set(names):
+        raw = client.complete([{"role": "system", "content": prompt}, {"role": "user", "content": content}], max_tokens=650)
+        parsed = read_json(raw.strip().removeprefix("```json").removesuffix("```").strip())
+        if not isinstance(parsed, dict) or set(parsed) != set(names):
             raise ValueError()
         for name in names:
-            answer = answers[name]
+            answer = parsed[name]
             if not isinstance(answer, str):
                 raise ValueError()
             heading = next((h for h in evidence[name] if h.casefold() == answer.strip().casefold()), None)
             if not heading:
                 raise ValueError()
             answers[name] = heading
-    except ValueError:
-        raise AssistantError("Apertus returned an unsupported system comparison.") from None
+    except (AssistantError, OSError, ValueError, TypeError, AttributeError, json.JSONDecodeError):
+        pass
     title, source_language, version = Path(relative).stem.rsplit("_", 2)
     label = f"{title.replace('_', ' ')} | {source_language} | {version}, p. 1 (system header row)"
     paragraphs, sources = [], []

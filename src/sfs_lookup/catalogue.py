@@ -145,7 +145,8 @@ class Catalogue:
     def report(self):
         return json.loads(self.connection.execute("SELECT value FROM metadata WHERE key='report'").fetchone()[0])
 
-    def search(self, query="", *, length_mm=None, substrate=None, material=None, limit=25, offset=0):
+    def search(self, query="", *, length_mm=None, length_min_mm=None, length_max_mm=None,
+               substrate=None, material=None, limit=25, offset=0):
         started = perf_counter()
         query = query.strip()
         if len(query) > 500:
@@ -175,6 +176,12 @@ class Catalogue:
                 if name in filters and filters[name] != value:
                     raise ValueError(f"Conflicting {name} constraints.")
                 filters[name] = value
+        if length_min_mm is not None or length_max_mm is not None:
+            if length_mm is not None or "length_mm" in filters or length_min_mm is None or length_max_mm is None:
+                raise ValueError("Give either one exact length or both range bounds.")
+            if not all(math.isfinite(float(value)) and float(value) > 0 for value in (length_min_mm, length_max_mm)) or float(length_min_mm) > float(length_max_mm):
+                raise ValueError("Length range must have positive ordered bounds in mm.")
+            filters.update(length_min_mm=float(length_min_mm), length_max_mm=float(length_max_mm))
         if "length_mm" in filters and (not math.isfinite(float(filters["length_mm"])) or float(filters["length_mm"]) <= 0):
             raise ValueError("Length must be a finite, positive number in mm.")
         if "substrate" in filters:
@@ -188,6 +195,8 @@ class Catalogue:
             attributes = product["attributes"]
             if "length_mm" in filters and attributes.get("length_mm", {}).get("value") != float(filters["length_mm"]):
                 continue
+            if "length_min_mm" in filters and not (filters["length_min_mm"] <= attributes.get("length_mm", {}).get("value", float("-inf")) <= filters["length_max_mm"]):
+                continue
             if "substrate" in filters and filters["substrate"] not in attributes.get("substrates", {}).get("value", []):
                 continue
             if "material" in filters and str(filters["material"]).casefold() not in str(attributes.get("material", {}).get("value", "")).casefold():
@@ -200,16 +209,17 @@ class Catalogue:
                 "offset": offset, "limit": limit, "elapsed_ms": round((perf_counter() - started) * 1000, 2), "message": message}
 
     def source_file(self, relative):
-        # Only referenced PDF files inside the dataset can be served, even if a
+        # Only indexed source files inside the dataset can be served, even if a
         # caller knows other local paths. Resolving also catches symlink escapes.
         from .systems import overview_paths
-        known = set(overview_paths(self.report()))
+        from .evidence import indexed_source_paths
+        known = set(overview_paths(self.report())) | indexed_source_paths(self)
         for row in self.connection.execute("SELECT payload FROM products"):
             product = json.loads(row[0])
             known.update(s["source_path"] for s in product["sources"])
             known.update(f["source_path"] for f in product["attributes"].values())
         root = Path(self.report()["dataset_root"]).resolve()
         candidate = (root / relative).resolve()
-        if relative not in known or not candidate.is_relative_to(root) or candidate.suffix.casefold() != ".pdf" or not candidate.is_file():
+        if relative not in known or not candidate.is_relative_to(root) or candidate.suffix.casefold() not in {".pdf", ".xlsx"} or not candidate.is_file():
             raise FileNotFoundError("Source document is unavailable.")
         return candidate
