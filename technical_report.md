@@ -3,7 +3,7 @@
 - **Challenge partner:** SFS
 - **Challenge:** SFS Product Knowledge Assistant - Trusted answers from technical product documentation
 - **Event:** Hack Apertus Basel, 4-5 December 2026
-- **Team and members:** To be supplied by the project owner
+- **Team and members:** David Bonaccorsi, Emanuel Bumbuta, Victor Iojiban
 - **Demo video:** Not recorded
 - **Status:** First milestone: local product lookup with document evidence
 
