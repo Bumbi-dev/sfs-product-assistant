@@ -1,0 +1,33 @@
+---
+description: Mandatory Hack Apertus model, infrastructure and disclosure requirements
+alwaysApply: true
+---
+
+# Hack Apertus eligibility
+
+These requirements were supplied by the user and apply project-wide.
+
+1. Apertus v1.5 (8B or 70B), including adapted/fine-tuned versions, must perform
+   the core AI task defined by the SFS challenge. Use it for evidence-grounded
+   product-question answering/comparison. A decorative or optional model call
+   does not establish compliance; the existing database lookup alone is not the
+   completed AI solution.
+2. Development may use any tools/models, including closed coding assistants.
+   This permission does not extend to application runtime.
+3. Runtime may use only Apertus for the core task and other open-weights models
+   for supporting tasks such as embeddings, OCR, speech recognition or reranking.
+   Supporting model weights must be publicly downloadable and self-hostable.
+   Do not add closed models, proprietary AI APIs or a closed-model fallback.
+4. Automatic model judges used for evaluation must be open-weights so the jury
+   can reproduce evaluation. Record their versions and evaluation configuration.
+5. The final solution must be deployable on-premise, air-gapped, or in sovereign
+   Swiss cloud. Document the selected architecture and all runtime dependencies.
+6. Keep technical_report.md current with every development and runtime model,
+   its exact version and its role. Also disclose evaluation/supporting models.
+   Do not invent missing model IDs; mark them unresolved until confirmed.
+
+Rules 1, 3, 5 and 6 are award-eligibility gates. Do not describe the submission as
+eligible or complete while any gate is unmet or undocumented.
+
+Keep product facts grounded in extracted records and cited document pages;
+Apertus must preserve uncertainty and abstain when supporting evidence is absent.

@@ -36,3 +36,4 @@ output/
 .runtime/
 *.egg-info/
 .pytest_cache/
+config/*.local.jsonc

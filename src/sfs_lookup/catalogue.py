@@ -7,6 +7,7 @@ import re
 import sqlite3
 from time import perf_counter
 
+from .citations import label_product
 from .normalize import normalize
 
 
@@ -195,13 +196,14 @@ class Catalogue:
         message = "" if matches else "No documented match in the indexed product ranges. Unknown or conflicting attributes are excluded by filters."
         if len(matches) > 1:
             message = "Multiple documented variants match. Compare article numbers, dimensions and source editions."
-        return {"query": query, "match_type": mode, "filters": filters, "total": len(matches), "results": matches[offset:offset + limit],
+        return {"query": query, "match_type": mode, "filters": filters, "total": len(matches), "results": [label_product(p) for p in matches[offset:offset + limit]],
                 "offset": offset, "limit": limit, "elapsed_ms": round((perf_counter() - started) * 1000, 2), "message": message}
 
     def source_file(self, relative):
         # Only referenced PDF files inside the dataset can be served, even if a
         # caller knows other local paths. Resolving also catches symlink escapes.
-        known = set()
+        from .systems import overview_paths
+        known = set(overview_paths(self.report()))
         for row in self.connection.execute("SELECT payload FROM products"):
             product = json.loads(row[0])
             known.update(s["source_path"] for s in product["sources"])

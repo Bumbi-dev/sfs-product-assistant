@@ -1,0 +1,9 @@
+{
+  //TODO: Set the /v1 base URL of your approved/self-hosted Apertus endpoint.
+  "base_url": "",
+  //TODO: Confirm the exact served Apertus v1.5 model ID (8B or 70B).
+  "model": "swiss-ai/Apertus-v1.5-8B",
+  //TODO: Add your AI API token in apertus.local.jsonc. Leave blank for an auth-free local endpoint.
+  "api_key": "",
+  "timeout_seconds": 60
+}

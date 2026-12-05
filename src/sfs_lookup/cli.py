@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 from .catalogue import Catalogue, build_catalogue
+from .llm import AssistantError
 
 
 PROJECT = Path(__file__).resolve().parents[2]
@@ -44,8 +45,13 @@ def main(argv=None):
     search.add_argument("--json", action="store_true")
     serve = commands.add_parser("serve", help="Open the local browser interface and JSON API")
     serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--config", type=Path, help="Apertus JSONC settings (default: config/apertus.local.jsonc)")
+    ask = commands.add_parser("ask", help="Ask Apertus a question grounded in the local catalogue")
+    ask.add_argument("question")
+    ask.add_argument("--config", type=Path)
+    ask.add_argument("--json", action="store_true")
     stats = commands.add_parser("stats", help="Show extraction coverage and warnings")
-    for command in [ingest, search, serve, stats]:
+    for command in [ingest, search, serve, ask, stats]:
         command.add_argument("--db", type=Path, default=Path(os.environ.get("SFS_DB_PATH", PROJECT / "data" / "catalogue.sqlite3")))
     args = parser.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
@@ -58,11 +64,27 @@ def main(argv=None):
             print(f"Coverage report: {args.db.with_suffix('.report.json').resolve()}")
         elif args.command == "serve":
             from .server import serve_catalogue
-            serve_catalogue(args.db, args.port)
+            serve_catalogue(args.db, args.port, args.config)
         else:
             with closing(Catalogue(args.db)) as catalogue:
                 if args.command == "stats":
                     print(json.dumps(catalogue.report(), ensure_ascii=False, indent=2))
+                    return 0
+                if args.command == "ask":
+                    from .assistant import ProductAssistant
+                    from .llm import ApertusClient, Settings
+                    result = ProductAssistant(catalogue, ApertusClient(Settings.load(args.config))).ask(args.question)
+                    if args.json:
+                        print(json.dumps(result, ensure_ascii=False, indent=2))
+                    else:
+                        print(f"{result['model']} | {result['status']} | {result['elapsed_ms']} ms")
+                        for paragraph in result["paragraphs"]:
+                            print("\n" + paragraph["text"] + " " + " ".join(f"[{source}]" for source in paragraph["citations"]))
+                        if result["clarification"] or result["message"]:
+                            print(result["clarification"] or result["message"])
+                        for source in result["sources"]:
+                            path = catalogue.source_file(source["source_path"])
+                            print(f"[{source['id']}] {source['citation']} · {path.as_uri()}#page={source['page']}")
                     return 0
                 result = catalogue.search(args.query, length_mm=args.length_mm, substrate=args.substrate, material=args.material, limit=args.limit, offset=args.offset)
                 if args.json:
@@ -76,10 +98,10 @@ def main(argv=None):
                             print(f"  {key}: {fact['value']} [{fact['source_path']}, PDF page {fact['page']}]")
                         for source in product["sources"]:
                             path = catalogue.source_file(source["source_path"])
-                            print(f"  Source: {path.as_uri()}#page={source['page']}")
+                            print(f"  {source['citation']} · {path.as_uri()}#page={source['page']}")
                     if result["message"]:
                         print(result["message"])
         return 0
-    except (ValueError, OSError) as error:
+    except (AssistantError, ValueError, OSError) as error:
         parser.error(str(error))
     return 2
