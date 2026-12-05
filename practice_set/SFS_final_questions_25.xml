@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<questions set="SFS final test" count="25">
+  <question id="FS-001" language="DE">Welche Lastverteilteller und Tüllen kann ich mit der BS-6,1 kombinieren?</question>
+  <question id="FS-002" language="DE">Welche Bohrleistung hat die IR2-4,8?</question>
+  <question id="FS-005" language="DE">Welche Tülle nehme ich für die ACS-N-6,1?</question>
+  <question id="FS-008" language="EN">Which fasteners and stress plates can I use with the IF240 tool?</question>
+  <question id="FS-011" language="DE">Welche Brandklasse und welche Zertifikatsnummer hat die BS-6,1 laut Leistungserklärung?</question>
+  <question id="FS-012" language="DE">Welche Befestiger sind für Porenbeton freigegeben?</question>
+  <question id="FS-013" language="EN">Which sleeves can be held on the drive bit, and with which accessory?</question>
+  <question id="FS-014" language="DE">Welche Korrosionsbeständigkeit hat die BS-6,1 und nach welcher Norm wird sie geprüft?</question>
+  <question id="FS-015" language="FR">Quelle est l'épaisseur minimale du support bois pour la BS-6,1 et quelle profondeur d'ancrage faut-il respecter ?</question>
+  <question id="FS-016" language="IT">Quali fissaggi posso usare su supporto in acciaio con il sistema isotak?</question>
+  <question id="FS-018" language="DE">Ist die BS-6,1×140 aktuell ab Lager verfügbar?</question>
+  <question id="FS-020" language="DE">Welche Ersatzteile gibt es für das IF240 und was kosten sie?</question>
+  <question id="FS-021" language="DE">Wie schwer ist ein Karton BS-6,1×300?</question>
+  <question id="FS-022" language="EN">Is the BSA fastening system available in the UK?</question>
+  <question id="FS-023" language="DE">Welche Mindestbestellmenge gilt für die TPA50n?</question>
+  <question id="FS-025" language="DE">Kann die Sarnafil AT-25 mit isoweld genutzt werden?</question>
+  <question id="FS-026" language="DE">Welche Befestiger nehme ich für 120 mm Dämmung auf Bimsbeton?</question>
+  <question id="FS-028" language="EN">Can I use an EJOT tube washer with the BS-6,1?</question>
+  <question id="FS-031" language="DE">Kann ich die BS-6,1 auch in Aluminium-Trapezblech setzen?</question>
+  <question id="FS-033" language="DE">Welche Schraube brauche ich?</question>
+  <question id="FS-034" language="DE">Welche Schraube nehme ich für 270 mm Dämmung auf Holz bei einer Sanierung?</question>
+  <question id="FS-035" language="EN">Which stress plate should I use?</question>
+  <question id="FS-037" language="DE">Welche Tülle passt auf die IR2-4,8?</question>
+  <question id="FS-039" language="EN">The RP50n works with the ACS-N-6,1, right?</question>
+  <question id="FS-040" language="EN">Sarnafil TS77-15E has an isoweld pull-through design value of 1200 N, correct?</question>
+</questions>
