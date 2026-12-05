@@ -255,7 +255,7 @@ def explicit_product_lengths(question):
 def has_product_size_constraint(question):
     if explicit_product_lengths(question):
         return True
-    if re.search(r"\b(?:doesn.t matter|egal|nicht wichtig|whatever fits|any size|any length)\b", question, re.I):
+    if re.search(r"\b(?:doesn.t matter|egal|nicht wichtig|whatever fits|any size|any length|normal|standard|enough)\b", question, re.I):
         return True
     assembly_measurement = re.search(
         r"\b(?:boards?|panels?|planks?|sheets?)\b.{0,35}\b(?:of|at|thick(?:ness)?)\s*\d+(?:[.,]\d+)?\s*(?:mm|cm)\b|"
@@ -264,7 +264,7 @@ def has_product_size_constraint(question):
     )
     if assembly_measurement:
         return False
-    return bool(re.search(
+    return bool(is_simple_use_case(question) or re.search(
         r"\b(?:between|from)\s*\d+(?:[.,]\d+)?\s*(?:mm|cm)\s*(?:and|to|-|–)\s*\d+(?:[.,]\d+)?\s*(?:mm|cm)\b",
         question, re.I,
     ))
@@ -294,9 +294,67 @@ def is_use_case_request(question):
         r"for (?:(?:my|our|this|the) (?:use case|project|application|job))|"
         r"was brauche ich|was ben.tige ich|f.r mein(?:en)? (?:projekt|anwendung)|"
         r"um .* zu (?:bauen|befestigen|montieren|reparieren)|"
-        r"(?:i just need|i need) .*\bfor\b.*\b(?:board|wood|wooden|timber|project|use case)\b)",
+        r"(?:i just need|i need) .*\bfor\b.*\b(?:board|wood|wooden|timber|project|use case)|"
+        r"(?:screw|nail|bolt)\b.{0,50}\b(?:for|to)\s+(?:joining|join|hanging|hang|fixing|fixing|attaching|attach)\b)",
         question, re.I,
     ))
+
+
+def is_simple_use_case(question):
+    return bool(re.search(
+        r"\b(?:for hanging (?:a |the )?(?:painting|picture|frame)|"
+        r"nail for hanging|screw for joining|(?:screw|nail) for (?:2|two) (?:wooden |plastic )?boards?|"
+        r"joining (?:two |2 )?(?:wooden |plastic )?(?:boards?|sheets?)|"
+        r"(?:boards?|sheets?) .{0,35}(?:together|to each other))\b",
+        question, re.I,
+    ))
+
+
+def requested_generic_type(question):
+    for pattern, kind in [
+        (r"\bnails?\b", "nail"), (r"\bscrews?\b", "screw"),
+        (r"\bbolts?\b", "bolt"), (r"\banchors?\b", "anchor"),
+        (r"\brivets?\b", "rivet"),
+    ]:
+        if re.search(pattern, question, re.I):
+            return kind
+    return "fastener"
+
+
+def direct_joining_relation(question):
+    has_joint_parts = bool(re.search(r"\b(?:boards?|sheets?)\b", question, re.I))
+    return bool(is_simple_use_case(question) and has_joint_parts and (
+        re.search(r"\b(join|joining|together|to each other|einander|miteinander)\b", question, re.I)
+        or requested_generic_type(question) in {"screw", "nail", "bolt"}
+    ))
+
+
+def documented_direct_joining(question, products, passages):
+    """Require direct evidence for sheet/board-to-sheet/board recommendations."""
+    if not direct_joining_relation(question):
+        return True
+    evidence = " ".join(
+        [product.get("description", "") for product in products] +
+        [passage.get("excerpt", "") for passage in passages]
+    ).casefold()
+    if re.search(r"\b(?:wood|timber|plastic|pvc|polypropylene)\b.{0,35}\b(?:board|sheet)s?\b.{0,45}\b(?:join|joined|joining|together|each other)\b", evidence):
+        return True
+    if re.search(r"\b(?:join|joined|joining|together|each other)\b.{0,45}\b(?:wood|timber|plastic|pvc|polypropylene)\b.{0,35}\b(?:board|sheet)s?\b", evidence):
+        return True
+    return False
+
+
+def no_matching_use_case_message(question):
+    language = preferred_language(question)
+    messages = {
+        "de": "Im indexierten SFS-Katalog wurde kein dokumentiertes Produkt für diesen Anwendungsfall gefunden. Ich kann daher keinen Produktcode empfehlen.",
+        "fr": "Aucun produit documenté pour cet usage n’a été trouvé dans le catalogue SFS indexé. Je ne peux donc pas recommander de référence.",
+        "it": "Nel catalogo SFS indicizzato non è stato trovato un prodotto documentato per questo uso. Non posso quindi indicare un codice prodotto.",
+        "es": "No se encontró en el catálogo SFS indexado un producto documentado para este uso. Por tanto, no puedo recomendar un código de producto.",
+        "ro": "Nu am găsit în catalogul SFS indexat un produs documentat pentru această utilizare, așadar nu pot recomanda un cod de produs.",
+        "en": "I couldn't find a product documented for this use in the indexed SFS catalogue, so I can't recommend a product code.",
+    }
+    return messages[language]
 
 
 def recommendation_ready(question):
@@ -699,10 +757,10 @@ class ProductAssistant:
             if re.search(r"\b(price|prices|cost|stock|availability|preis|kostet|preisliste|lager|prix|prezzo|costo)\b", question, re.I):
                 plan = {"action": "redirect", "queries": [], "question": ""}
             if recommendation_ready(context_question) and plan["action"] != "redirect":
-                # The user supplied a use-case dimension, so route to the generic
-                # product category instead of asking for a product code.
+                # The user gave enough needs or explicitly accepts a standard
+                # size; search the requested product type, not a random category.
                 wood = bool(re.search(r"\b(wood|wooden|timber|holz|bois|legno|board|boards)\b", context_question, re.I))
-                plan = {"action": "search", "route": "both", "queries":[{"query":"fastener", **({"substrate":"timber"} if wood else {})}], "question":""}
+                plan = {"action": "search", "route": "both", "queries":[{"query":requested_generic_type(context_question), **({"substrate":"timber"} if wood else {})}], "question":""}
             plan = apply_explicit_constraints(plan, context_question)
             if plan["action"] == "search" and not plan_respects_dimensions(context_question, plan):
                 plan = {"action": "clarify", "queries": [], "question": ""}
@@ -727,13 +785,18 @@ class ProductAssistant:
             result.update(status="needs_clarification", clarification=useful_clarification(context_question, plan["question"]))
             return finish()
         products, seen = [], set()
+        expected_type = requested_generic_type(context_question)
+        filter_by_type = recommendation_ready(context_question) and expected_type in {"screw", "nail", "bolt", "anchor", "rivet"}
         for query in plan["queries"]:
             try:
-                found = self.catalogue.search(**query, limit=6)
+                found = self.catalogue.search(**query, limit=100 if filter_by_type else 6)
             except ValueError:
                 raise AssistantError("Apertus requested a search that the catalogue could not validate. Please specify an exact code or supported filter.") from None
-            result["retrieval"].append({"query": query, "total": found["total"], "shown": len(found["results"]), "truncated": found["total"] > len(found["results"])})
-            for product in found["results"]:
+            candidates = [product for product in found["results"]
+                          if not filter_by_type or product.get("category") == "fastener"]
+            result["retrieval"].append({"query": query, "total": len(candidates), "shown": min(len(candidates), 24),
+                                        "truncated": found["total"] > len(candidates) or len(candidates) > 24})
+            for product in candidates:
                 key = product["article_number"], product["product_code"]
                 if key not in seen and len(products) < 24:
                     products.append(product)
@@ -746,7 +809,9 @@ class ProductAssistant:
             document_passages = membrane_passages or document_passages_for_query(
                 self.catalogue, plan["queries"][0].get("query") or question)
         if not products and not document_passages:
-            if len(result["retrieval"]) > 1:
+            if recommendation_ready(context_question) and is_simple_use_case(context_question):
+                result["message"] = no_matching_use_case_message(question)
+            elif len(result["retrieval"]) > 1:
                 result["message"] = "None of the requested products has an indexed match. Check their article numbers or product codes."
             else:
                 result["message"] = "No supporting product records matched. Try an exact article number or product code; unknown attributes cannot satisfy filters."
@@ -781,6 +846,9 @@ class ProductAssistant:
             return finish()
         passages = [] if plan.get("route", "both") == "catalogue" else passages_for_products(self.catalogue, products, context_question)
         passages.extend(membrane_passages if products and plan.get("route", "both") != "catalogue" else document_passages)
+        if products and recommendation_ready(context_question) and not documented_direct_joining(context_question, products, passages):
+            result.update(status="insufficient_evidence", products=[], message=no_matching_use_case_message(question))
+            return finish()
         records, sources = evidence_context(products, passages)
         if direct_comparison and len(products) == 2:
             choices = {"question": context_question, "products": [records["P1"], records["P2"]]}
